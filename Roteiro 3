@@ -1,0 +1,305 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+// ==========================================
+// CLASSES
+// ==========================================
+
+public class Livro
+{
+    public string Titulo { get; set; }
+    public string Autor { get; set; }
+    public int Ano { get; set; }
+}
+
+public class Aluno
+{
+    public string Nome { get; set; }
+    public int Idade { get; set; }
+    public string Curso { get; set; }
+}
+
+public class Carro
+{
+    public string Marca { get; set; }
+    public string Modelo { get; set; }
+    public int Ano { get; set; }
+}
+
+public class Produto
+{
+    [JsonProperty(Order = 1)]
+    public int Id { get; set; }
+
+    [JsonProperty("product_name",
+        Order = 2, Required = Required.Always)]
+    public string Nome { get; set; }
+
+    [JsonProperty("product_price",
+        Order = 3, Required = Required.Always)]
+    public double Preco { get; set; }
+
+    [JsonProperty(Order = 4)]
+    public int Estoque { get; set; }
+
+    [JsonProperty(Order = 5)]
+    public string Fornecedor { get; set; }
+
+    [JsonIgnore]
+    public string CodigoInterno { get; set; }
+}
+
+// ==========================================
+// PROGRAMA PRINCIPAL
+// ==========================================
+
+class Program
+{
+    static void Main()
+    {
+        Exercicio1();
+        Exercicio2();
+        Exercicio3();
+        Exercicio4();
+        Exercicio5();
+    }
+
+    // ==========================================
+    // EXERCICIO 1 - Serializacao simples
+    // ==========================================
+
+    static void Exercicio1()
+    {
+        Console.WriteLine("\n=== EXERCICIO 1 ===");
+
+        Livro livro = new Livro
+        {
+            Titulo = "O Senhor dos Aneis",
+            Autor = "J. R. R. Tolkien",
+            Ano = 1954
+        };
+
+        string json = JsonConvert.SerializeObject(
+            livro, Formatting.Indented);
+
+        Console.WriteLine(json);
+    }
+
+    // ==========================================
+    // EXERCICIO 2 - Desserializacao de arquivo
+    // ==========================================
+
+    static void Exercicio2()
+    {
+        Console.WriteLine("\n=== EXERCICIO 2 ===");
+
+        Aluno aluno = new Aluno
+        {
+            Nome = "Joao",
+            Idade = 22,
+            Curso = "Sistemas de Informacao"
+        };
+
+        string json = JsonConvert.SerializeObject(
+            aluno, Formatting.Indented);
+
+        File.WriteAllText("aluno.json", json);
+
+        string conteudo = File.ReadAllText("aluno.json");
+
+        Aluno alunoLido =
+            JsonConvert.DeserializeObject<Aluno>(conteudo);
+
+        Console.WriteLine("Nome: " + alunoLido.Nome);
+        Console.WriteLine("Idade: " + alunoLido.Idade);
+        Console.WriteLine("Curso: " + alunoLido.Curso);
+    }
+
+    // ==========================================
+    // EXERCICIO 3 - Lista de objetos
+    // ==========================================
+
+    static void Exercicio3()
+    {
+        Console.WriteLine("\n=== EXERCICIO 3 ===");
+
+        List<Carro> carros = new List<Carro>
+        {
+            new Carro
+            {
+                Marca = "Volkswagen",
+                Modelo = "Polo",
+                Ano = 2024
+            },
+
+            new Carro
+            {
+                Marca = "Hyundai",
+                Modelo = "HB20",
+                Ano = 2023
+            },
+
+            new Carro
+            {
+                Marca = "Chevrolet",
+                Modelo = "Onix",
+                Ano = 2025
+            }
+        };
+
+        string json = JsonConvert.SerializeObject(
+            carros, Formatting.Indented);
+
+        File.WriteAllText("carros.json", json);
+
+        string conteudo = File.ReadAllText("carros.json");
+
+        List<Carro> lista =
+            JsonConvert.DeserializeObject<List<Carro>>(
+                conteudo);
+
+        foreach (var carro in lista)
+        {
+            Console.WriteLine(
+                $"{carro.Marca} - {carro.Modelo} - {carro.Ano}");
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 4 - Uso de JObject
+    // ==========================================
+
+    static void Exercicio4()
+    {
+        Console.WriteLine("\n=== EXERCICIO 4 ===");
+
+        string json = @"{
+            ""Servidor"": ""localhost"",
+            ""Porta"": 3306,
+            ""Usuario"": ""admin""
+        }";
+
+        JObject configuracao = JObject.Parse(json);
+
+        Console.WriteLine("Configuracao original:");
+        Console.WriteLine(configuracao.ToString());
+
+        configuracao["Porta"] = 5432;
+
+        Console.WriteLine("\nConfiguracao alterada:");
+        Console.WriteLine(configuracao.ToString());
+    }
+
+    // ==========================================
+    // EXERCICIO 5 - Cadastro de produtos
+    // ==========================================
+
+    static void Exercicio5()
+    {
+        Console.WriteLine("\n=== EXERCICIO 5 ===");
+
+        // Parte 2 - Criar tres produtos
+
+        List<Produto> produtos = new List<Produto>
+        {
+            new Produto
+            {
+                Id = 1,
+                Nome = "Notebook",
+                Preco = 3500,
+                Estoque = 10,
+                Fornecedor = "Dell",
+                CodigoInterno = "NB001"
+            },
+
+            new Produto
+            {
+                Id = 2,
+                Nome = "Mouse",
+                Preco = 80,
+                Estoque = 50,
+                Fornecedor = null,
+                CodigoInterno = "MS002"
+            },
+
+            new Produto
+            {
+                Id = 3,
+                Nome = "Teclado",
+                Preco = 150,
+                Estoque = 25,
+                Fornecedor = "Logitech",
+                CodigoInterno = "TC003"
+            }
+        };
+
+        // Parte 3 e 5 - Serializar e ignorar null
+
+        JsonSerializerSettings configuracoes =
+            new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore
+            };
+
+        string json = JsonConvert.SerializeObject(
+            produtos,
+            Formatting.Indented,
+            configuracoes);
+
+        File.WriteAllText("produtos.json", json);
+
+        Console.WriteLine("\nJSON gerado:");
+        Console.WriteLine(json);
+
+        // Parte 4 - Desserializar o arquivo
+
+        string conteudo =
+            File.ReadAllText("produtos.json");
+
+        List<Produto> lista =
+            JsonConvert.DeserializeObject<List<Produto>>(
+                conteudo);
+
+        Console.WriteLine("\nProdutos cadastrados:");
+
+        foreach (var produto in lista)
+        {
+            Console.WriteLine("-----------------------");
+            Console.WriteLine("Id: " + produto.Id);
+            Console.WriteLine("Nome: " + produto.Nome);
+            Console.WriteLine("Preco: R$ " + produto.Preco);
+            Console.WriteLine("Estoque: " + produto.Estoque);
+
+            Console.WriteLine("Fornecedor: " +
+                (produto.Fornecedor ?? "Nao informado"));
+        }
+
+        // Parte 6 - Validar campos obrigatorios
+
+        TestarJsonInvalido(
+            @"{""Id"": 4, ""product_price"": 200}");
+
+        TestarJsonInvalido(
+            @"{""Id"": 5, ""product_name"": ""Monitor""}");
+    }
+
+    static void TestarJsonInvalido(string json)
+    {
+        Console.WriteLine("\nTeste de campo obrigatorio:");
+
+        try
+        {
+            Produto produto =
+                JsonConvert.DeserializeObject<Produto>(json);
+
+            Console.WriteLine("Produto valido!");
+        }
+        catch (JsonSerializationException ex)
+        {
+            Console.WriteLine("Erro: " + ex.Message);
+        }
+    }
+}

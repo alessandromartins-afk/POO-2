@@ -1,0 +1,201 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml.Linq;
+using System.Xml.Serialization;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+public class Produto
+{
+    public string Nome { get; set; }
+    public double Preco { get; set; }
+}
+
+public class Food
+{
+    public string Nome { get; set; }
+    public string Preco { get; set; }
+}
+
+class Program
+{
+    static async Task Main()
+    {
+        Exercicio1();
+        Exercicio2();
+        Exercicio3();
+        await Exercicio4();
+    }
+
+    // ==========================================
+    // EXERCICIO 1 - Ler XML simples
+    // ==========================================
+
+    static void Exercicio1()
+    {
+        Console.WriteLine("\n=== EXERCICIO 1 ===");
+
+        string xml = @"<alunos>
+            <aluno>
+                <nome>Maria</nome>
+                <curso>Sistemas de Informação</curso>
+            </aluno>
+            <aluno>
+                <nome>João</nome>
+                <curso>Engenharia de Software</curso>
+            </aluno>
+        </alunos>";
+
+        File.WriteAllText("alunos.xml", xml);
+
+        XDocument doc = XDocument.Load("alunos.xml");
+
+        foreach (var aluno in doc.Descendants("aluno"))
+        {
+            Console.WriteLine("Nome: " +
+                aluno.Element("nome").Value);
+
+            Console.WriteLine("Curso: " +
+                aluno.Element("curso").Value);
+
+            Console.WriteLine();
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 2 - Criar e salvar XML
+    // ==========================================
+
+    static void Exercicio2()
+    {
+        Console.WriteLine("\n=== EXERCICIO 2 ===");
+
+        List<Produto> produtos = new List<Produto>
+        {
+            new Produto
+            {
+                Nome = "Teclado",
+                Preco = 150.00
+            },
+
+            new Produto
+            {
+                Nome = "Mouse",
+                Preco = 80.00
+            },
+
+            new Produto
+            {
+                Nome = "Monitor",
+                Preco = 899.90
+            }
+        };
+
+        XmlSerializer serializer =
+            new XmlSerializer(typeof(List<Produto>));
+
+        using (StreamWriter writer =
+            new StreamWriter("produtos.xml"))
+        {
+            serializer.Serialize(writer, produtos);
+        }
+
+        Console.WriteLine("XML criado com sucesso!");
+
+        Console.WriteLine(
+            File.ReadAllText("produtos.xml"));
+    }
+
+    // ==========================================
+    // EXERCICIO 3 - Modificar XML existente
+    // ==========================================
+
+    static void Exercicio3()
+    {
+        Console.WriteLine("\n=== EXERCICIO 3 ===");
+
+        string xml = @"<estoque>
+            <item>
+                <nome>Teclado</nome>
+                <quantidade>5</quantidade>
+            </item>
+            <item>
+                <nome>Mouse</nome>
+                <quantidade>3</quantidade>
+            </item>
+        </estoque>";
+
+        File.WriteAllText("estoque.xml", xml);
+
+        XDocument doc = XDocument.Load("estoque.xml");
+
+        var item = doc.Descendants("item")
+            .FirstOrDefault(i =>
+                (string)i.Element("nome") == "Mouse");
+
+        if (item != null)
+        {
+            item.Element("quantidade").Value = "10";
+
+            doc.Save("estoque.xml");
+
+            Console.WriteLine(
+                "Estoque atualizado com sucesso!");
+        }
+
+        Console.WriteLine(
+            File.ReadAllText("estoque.xml"));
+    }
+
+    // ==========================================
+    // EXERCICIO 4 - Consumir XML de uma API
+    // ==========================================
+
+    static async Task Exercicio4()
+    {
+        Console.WriteLine("\n=== EXERCICIO 4 ===");
+
+        string url =
+            "https://www.w3schools.com/xml/simple.xml";
+
+        using (HttpClient client = new HttpClient())
+        {
+            try
+            {
+                string response =
+                    await client.GetStringAsync(url);
+
+                XDocument doc = XDocument.Parse(response);
+
+                List<Food> alimentos = new List<Food>();
+
+                foreach (var food in doc.Descendants("food"))
+                {
+                    alimentos.Add(new Food
+                    {
+                        Nome = food.Element("name").Value,
+                        Preco = food.Element("price").Value
+                    });
+                }
+
+                foreach (var alimento in alimentos)
+                {
+                    Console.WriteLine(
+                        "Nome: " + alimento.Nome);
+
+                    Console.WriteLine(
+                        "Preco: " + alimento.Preco);
+
+                    Console.WriteLine();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    "Erro ao consumir API: " + ex.Message);
+            }
+        }
+    }
+}

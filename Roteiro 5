@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace AulaTestes
+{
+    // ==========================================
+    // CALCULADORA
+    // ==========================================
+
+    public class Calculadora
+    {
+        public int Somar(int a, int b) => a + b;
+
+        public int Subtrair(int a, int b) => a - b;
+
+        public int Multiplicar(int a, int b) => a * b;
+
+        public double Dividir(int a, int b)
+        {
+            if (b == 0)
+                throw new DivideByZeroException(
+                    "Não é possível dividir por zero!");
+
+            return (double)a / b;
+        }
+    }
+
+    public class CalculadoraTests
+    {
+        [Theory]
+        [InlineData(2, 3, 5)]
+        [InlineData(10, 5, 15)]
+        [InlineData(0, 0, 0)]
+        [InlineData(-2, 5, 3)]
+        [InlineData(-4, -6, -10)]
+        public void Somar_DeveRetornarResultadoCorreto(
+            int a, int b, int esperado)
+        {
+            // Arrange
+            var calc = new Calculadora();
+
+            // Act
+            var resultado = calc.Somar(a, b);
+
+            // Assert
+            Assert.Equal(esperado, resultado);
+        }
+
+        [Theory]
+        [InlineData(10, 5, 5)]
+        [InlineData(5, 10, -5)]
+        [InlineData(0, 0, 0)]
+        [InlineData(-3, -7, 4)]
+        public void Subtrair_DeveRetornarResultadoCorreto(
+            int a, int b, int esperado)
+        {
+            var calc = new Calculadora();
+
+            var resultado = calc.Subtrair(a, b);
+
+            Assert.Equal(esperado, resultado);
+        }
+
+        [Theory]
+        [InlineData(2, 3, 6)]
+        [InlineData(10, 0, 0)]
+        [InlineData(-2, 5, -10)]
+        [InlineData(-3, -3, 9)]
+        public void Multiplicar_DeveRetornarResultadoCorreto(
+            int a, int b, int esperado)
+        {
+            var calc = new Calculadora();
+
+            var resultado = calc.Multiplicar(a, b);
+
+            Assert.Equal(esperado, resultado);
+        }
+
+        [Theory]
+        [InlineData(10, 2, 5.0)]
+        [InlineData(9, 3, 3.0)]
+        [InlineData(5, 2, 2.5)]
+        [InlineData(-10, 2, -5.0)]
+        public void Dividir_DeveRetornarResultadoCorreto(
+            int a, int b, double esperado)
+        {
+            var calc = new Calculadora();
+
+            var resultado = calc.Dividir(a, b);
+
+            Assert.Equal(esperado, resultado, 1);
+        }
+
+        [Theory]
+        [InlineData(10, 0)]
+        [InlineData(-5, 0)]
+        [InlineData(0, 0)]
+        public void Dividir_DeveLancarExcecao(
+            int a, int b)
+        {
+            var calc = new Calculadora();
+
+            Assert.Throws<DivideByZeroException>(
+                () => calc.Dividir(a, b));
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 1 - VALIDADOR DE SENHA
+    // ==========================================
+
+    public class ValidadorSenha
+    {
+        public bool EhValida(string senha)
+        {
+            if (string.IsNullOrEmpty(senha))
+                return false;
+
+            if (senha.Length < 8)
+                return false;
+
+            bool contemLetra =
+                Regex.IsMatch(senha, "[A-Za-z]");
+
+            bool contemNumero =
+                Regex.IsMatch(senha, "[0-9]");
+
+            return contemLetra && contemNumero;
+        }
+    }
+
+    public class ValidadorSenhaTests
+    {
+        [Fact]
+        public void Senha123_DeveSerValida()
+        {
+            var validador = new ValidadorSenha();
+
+            Assert.True(
+                validador.EhValida("Senha123"));
+        }
+
+        [Fact]
+        public void SenhaSomenteNumeros_DeveSerInvalida()
+        {
+            var validador = new ValidadorSenha();
+
+            Assert.False(
+                validador.EhValida("12345678"));
+        }
+
+        [Fact]
+        public void SenhaVazia_DeveSerInvalida()
+        {
+            var validador = new ValidadorSenha();
+
+            Assert.False(
+                validador.EhValida(""));
+        }
+
+        [Fact]
+        public void SenhaSomenteLetras_DeveSerInvalida()
+        {
+            var validador = new ValidadorSenha();
+
+            Assert.False(
+                validador.EhValida("abcdEFGH"));
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 2 - CARRINHO DE COMPRAS
+    // ==========================================
+
+    public class Item
+    {
+        public string Nome { get; set; } = "";
+
+        public double Preco { get; set; }
+    }
+
+    public class Carrinho
+    {
+        private List<Item> itens = new();
+
+        public void Adicionar(Item item)
+        {
+            itens.Add(item);
+        }
+
+        public double Total()
+        {
+            return itens.Sum(i => i.Preco);
+        }
+
+        public int Quantidade()
+        {
+            return itens.Count;
+        }
+
+        public void Limpar()
+        {
+            itens.Clear();
+        }
+
+        public IReadOnlyList<Item> ObterItens()
+        {
+            return itens.AsReadOnly();
+        }
+    }
+
+    public class CarrinhoTests
+    {
+        [Fact]
+        public void Adicionar_DeveSomarTotalCorretamente()
+        {
+            var carrinho = new Carrinho();
+
+            carrinho.Adicionar(new Item
+            {
+                Nome = "Arroz",
+                Preco = 25
+            });
+
+            carrinho.Adicionar(new Item
+            {
+                Nome = "Feijao",
+                Preco = 10
+            });
+
+            Assert.Equal(35.0, carrinho.Total());
+        }
+
+        [Fact]
+        public void Limpar_DeveZerarCarrinho()
+        {
+            var carrinho = new Carrinho();
+
+            carrinho.Adicionar(new Item
+            {
+                Nome = "Produto A",
+                Preco = 50
+            });
+
+            carrinho.Limpar();
+
+            Assert.Equal(0, carrinho.Quantidade());
+
+            Assert.Equal(0.0, carrinho.Total());
+
+            Assert.Empty(carrinho.ObterItens());
+        }
+
+        [Fact]
+        public void Quantidade_DeveRetornarNumeroDeItens()
+        {
+            var carrinho = new Carrinho();
+
+            carrinho.Adicionar(new Item
+            {
+                Nome = "Produto A",
+                Preco = 20
+            });
+
+            carrinho.Adicionar(new Item
+            {
+                Nome = "Produto B",
+                Preco = 30
+            });
+
+            Assert.Equal(2, carrinho.Quantidade());
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 3 - CONVERSOR DE TEMPERATURA
+    // ==========================================
+
+    public class ConversorTemperatura
+    {
+        public double CelsiusParaFahrenheit(double c)
+        {
+            return (c * 9 / 5) + 32;
+        }
+
+        public double FahrenheitParaCelsius(double f)
+        {
+            return (f - 32) * 5 / 9;
+        }
+    }
+
+    public class ConversorTemperaturaTests
+    {
+        [Theory]
+        [InlineData(0, 32)]
+        [InlineData(100, 212)]
+        public void CelsiusParaFahrenheit_DeveConverter(
+            double celsius, double esperado)
+        {
+            var conversor = new ConversorTemperatura();
+
+            var resultado =
+                conversor.CelsiusParaFahrenheit(celsius);
+
+            Assert.Equal(esperado, resultado, 2);
+        }
+
+        [Theory]
+        [InlineData(32, 0)]
+        [InlineData(212, 100)]
+        public void FahrenheitParaCelsius_DeveConverter(
+            double fahrenheit, double esperado)
+        {
+            var conversor = new ConversorTemperatura();
+
+            var resultado =
+                conversor.FahrenheitParaCelsius(fahrenheit);
+
+            Assert.Equal(esperado, resultado, 2);
+        }
+    }
+
+    // ==========================================
+    // EXERCICIO 4 - CALCULADORA DE IMC
+    // ==========================================
+
+    public class CalculadoraIMC
+    {
+        public double Calcular(double peso, double altura)
+        {
+            if (altura <= 0)
+                throw new ArgumentException(
+                    "Altura deve ser maior que zero");
+
+            return peso / (altura * altura);
+        }
+
+        public string Classificar(double imc)
+        {
+            if (imc < 18.5)
+                return "Abaixo do peso";
+
+            if (imc < 25)
+                return "Peso normal";
+
+            if (imc < 30)
+                return "Sobrepeso";
+
+            return "Obesidade";
+        }
+    }
+
+    public class CalculadoraIMCTests
+    {
+        [Fact]
+        public void Calcular_DeveRetornarIMCCorreto()
+        {
+            var calculadora = new CalculadoraIMC();
+
+            double resultado =
+                calculadora.Calcular(70, 1.75);
+
+            Assert.Equal(22.86, resultado, 2);
+        }
+
+        [Theory]
+        [InlineData(17, "Abaixo do peso")]
+        [InlineData(22, "Peso normal")]
+        [InlineData(26, "Sobrepeso")]
+        [InlineData(32, "Obesidade")]
+        public void Classificar_DeveRetornarCategoria(
+            double imc, string esperado)
+        {
+            var calculadora = new CalculadoraIMC();
+
+            Assert.Equal(
+                esperado,
+                calculadora.Classificar(imc));
+        }
+
+        [Theory]
+        [InlineData(70, 0)]
+        [InlineData(70, -1.75)]
+        public void Calcular_DeveLancarExcecao(
+            double peso, double altura)
+        {
+            var calculadora = new CalculadoraIMC();
+
+            var excecao = Assert.Throws<ArgumentException>(
+                () => calculadora.Calcular(peso, altura));
+
+            Assert.Equal(
+                "Altura deve ser maior que zero",
+                excecao.Message);
+        }
+    }
+
+    // ==========================================
+    // EXEMPLOS COMPLEMENTARES DE ASSERT
+    // ==========================================
+
+    public class AssertTests
+    {
+        [Fact]
+        public void TestarEqual()
+        {
+            Assert.Equal(5, 2 + 3);
+        }
+
+        [Fact]
+        public void TestarNotEqual()
+        {
+            Assert.NotEqual(0, 10 - 5);
+        }
+
+        [Fact]
+        public void TestarTrue()
+        {
+            string senha = "Senha123";
+
+            Assert.True(senha.Any(char.IsLetter));
+        }
+
+        [Fact]
+        public void TestarFalse()
+        {
+            string senha = "Senha123";
+
+            Assert.False(string.IsNullOrEmpty(senha));
+        }
+
+        [Fact]
+        public void TestarNull()
+        {
+            object? objeto = null;
+
+            Assert.Null(objeto);
+        }
+
+        [Fact]
+        public void TestarNotNull()
+        {
+            var usuario = new { Nome = "Carlos" };
+
+            Assert.NotNull(usuario);
+        }
+
+        [Fact]
+        public void TestarContains()
+        {
+            string mensagem = "Bem-vindo ao sistema";
+
+            Assert.Contains("sistema", mensagem);
+        }
+
+        [Fact]
+        public void TestarDoesNotContain()
+        {
+            string mensagem = "Operacao concluida";
+
+            Assert.DoesNotContain("erro", mensagem);
+        }
+
+        [Fact]
+        public void TestarEmpty()
+        {
+            var itens = new List<string>();
+
+            Assert.Empty(itens);
+        }
+
+        [Fact]
+        public void TestarNotEmpty()
+        {
+            var itens = new List<string>
+            {
+                "Arroz",
+                "Feijao"
+            };
+
+            Assert.NotEmpty(itens);
+        }
+
+        [Fact]
+        public void TestarSingle()
+        {
+            var itens = new List<string>
+            {
+                "Produto A"
+            };
+
+            Assert.Single(itens);
+        }
+
+        [Fact]
+        public void TestarThrows()
+        {
+            var calc = new Calculadora();
+
+            Assert.Throws<DivideByZeroException>(
+                () => calc.Dividir(10, 0));
+        }
+
+        [Fact]
+        public void TestarIsType()
+        {
+            var texto = "Teste";
+
+            Assert.IsType<string>(texto);
+        }
+
+        [Fact]
+        public void TestarInRange()
+        {
+            double imc = 22.8;
+
+            Assert.InRange(imc, 18.5, 24.9);
+        }
+
+        [Fact]
+        public void TestarAll()
+        {
+            var numeros = new List<int>
+            {
+                1, 2, 3, 4
+            };
+
+            Assert.All(
+                numeros,
+                n => Assert.True(n > 0));
+        }
+    }
+}

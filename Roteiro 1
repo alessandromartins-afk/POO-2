@@ -1,0 +1,310 @@
+using System;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+// ==========================================
+// EXERCICIOS 1, 2 E 3 - BibliotecaConversao
+// ==========================================
+
+namespace BibliotecaConversao
+{
+    public class Conversor
+    {
+        public double CelsiusParaFahrenheit(double celsius)
+        {
+            return (celsius * 9 / 5) + 32;
+        }
+
+        public double MetrosParaQuilometros(double metros)
+        {
+            return metros / 1000;
+        }
+
+        public double ConverterMoeda(double valor, double taxa)
+        {
+            return valor * taxa;
+        }
+    }
+}
+
+// ==========================================
+// EXERCICIO 4 - Biblioteca personalizada
+// ==========================================
+
+namespace BibliotecaIMC
+{
+    public class CalculadoraIMC
+    {
+        public double Calcular(double peso, double altura)
+        {
+            return peso / (altura * altura);
+        }
+    }
+}
+
+// ==========================================
+// EXERCICIO 6 - BibliotecaFinanceira
+// ==========================================
+
+namespace BibliotecaFinanceira
+{
+    public class CalculadoraJuros
+    {
+        public double JurosSimples(
+            double capital, double taxa, int tempo)
+        {
+            return CalculoInterno(capital, taxa, tempo);
+        }
+
+        internal double CalculoInterno(
+            double capital, double taxa, int tempo)
+        {
+            return capital * (taxa / 100) * tempo;
+        }
+    }
+}
+
+// ==========================================
+// EXERCICIO 7 - BibliotecaValidacoes
+// ==========================================
+
+namespace BibliotecaValidacoes
+{
+    public class ValidadorCPF
+    {
+        public bool Validar(string cpf)
+        {
+            cpf = cpf.Replace(".", "").Replace("-", "");
+
+            if (cpf.Length != 11)
+                return false;
+
+            if (!cpf.All(c => c >= '0' && c <= '9'))
+                return false;
+
+            if (cpf.All(c => c == cpf[0]))
+                return false;
+
+            int soma = 0;
+
+            for (int i = 0; i < 9; i++)
+                soma += (cpf[i] - '0') * (10 - i);
+
+            int digito1 = (soma * 10) % 11;
+
+            if (digito1 == 10)
+                digito1 = 0;
+
+            soma = 0;
+
+            for (int i = 0; i < 10; i++)
+                soma += (cpf[i] - '0') * (11 - i);
+
+            int digito2 = (soma * 10) % 11;
+
+            if (digito2 == 10)
+                digito2 = 0;
+
+            return digito1 == cpf[9] - '0' &&
+                   digito2 == cpf[10] - '0';
+        }
+    }
+
+    public class ValidadorEmail
+    {
+        public bool Validar(string email)
+        {
+            return Regex.IsMatch(
+                email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+        }
+    }
+
+    public class ValidadorSenha
+    {
+        public bool Validar(string senha)
+        {
+            return senha.Length >= 8;
+        }
+
+        // Exemplo de Breaking Change:
+        // Alterar a assinatura para:
+        // public bool Validar(string senha, int tamanhoMinimo)
+        //
+        // O codigo anterior deixaria de funcionar
+        // porque o metodo passaria a exigir dois parametros.
+    }
+}
+
+// ==========================================
+// APLICACAO CONSOLE
+// ==========================================
+
+namespace AppConsole
+{
+    using BibliotecaConversao;
+    using BibliotecaIMC;
+    using BibliotecaFinanceira;
+    using BibliotecaValidacoes;
+
+    class Program
+    {
+        static void Main()
+        {
+            Conversor conversor = new Conversor();
+            CalculadoraIMC imc = new CalculadoraIMC();
+            CalculadoraJuros juros = new CalculadoraJuros();
+
+            ValidadorCPF cpf = new ValidadorCPF();
+            ValidadorEmail email = new ValidadorEmail();
+            ValidadorSenha senha = new ValidadorSenha();
+
+            int opcao;
+
+            do
+            {
+                Console.WriteLine("\n========================");
+                Console.WriteLine(" POO II - AULA 01 - DLL");
+                Console.WriteLine("========================");
+                Console.WriteLine("1 - Celsius para Fahrenheit");
+                Console.WriteLine("2 - Metros para Quilometros");
+                Console.WriteLine("3 - Conversao de moeda");
+                Console.WriteLine("4 - Calcular IMC");
+                Console.WriteLine("5 - Consumir biblioteca");
+                Console.WriteLine("6 - Calcular juros simples");
+                Console.WriteLine("7 - Validar CPF");
+                Console.WriteLine("8 - Validar email");
+                Console.WriteLine("9 - Validar senha");
+                Console.WriteLine("0 - Sair");
+                Console.Write("\nEscolha uma opcao: ");
+
+                if (!int.TryParse(Console.ReadLine(), out opcao))
+                {
+                    opcao = -1;
+                }
+
+                switch (opcao)
+                {
+                    case 1:
+                        Console.Write("Temperatura em Celsius: ");
+                        double celsius = double.Parse(Console.ReadLine());
+
+                        Console.WriteLine("Fahrenheit: " +
+                            conversor.CelsiusParaFahrenheit(celsius));
+                        break;
+
+                    case 2:
+                        Console.Write("Distancia em metros: ");
+                        double metros = double.Parse(Console.ReadLine());
+
+                        Console.WriteLine("Quilometros: " +
+                            conversor.MetrosParaQuilometros(metros));
+                        break;
+
+                    case 3:
+                        Console.Write("Valor: ");
+                        double valor = double.Parse(Console.ReadLine());
+
+                        Console.Write("Taxa de cambio: ");
+                        double taxa = double.Parse(Console.ReadLine());
+
+                        Console.WriteLine("Valor convertido: " +
+                            conversor.ConverterMoeda(valor, taxa));
+                        break;
+
+                    case 4:
+                        Console.Write("Peso em kg: ");
+                        double peso = double.Parse(Console.ReadLine());
+
+                        Console.Write("Altura em metros: ");
+                        double altura = double.Parse(Console.ReadLine());
+
+                        Console.WriteLine($"IMC: {imc.Calcular(peso, altura):F2}");
+                        break;
+
+                    case 5:
+                        // Exemplo de consumo de uma biblioteca.
+                        // Substituir pela DLL de um colega
+                        // para concluir o exercicio original.
+
+                        Console.WriteLine("Exemplo de consumo:");
+                        Console.WriteLine($"IMC: {imc.Calcular(75, 1.75):F2}");
+                        break;
+
+                    case 6:
+                        Console.Write("Capital inicial: ");
+                        double capital = double.Parse(Console.ReadLine());
+
+                        Console.Write("Taxa de juros (%): ");
+                        double taxaJuros = double.Parse(Console.ReadLine());
+
+                        Console.Write("Tempo: ");
+                        int tempo = int.Parse(Console.ReadLine());
+
+                        Console.WriteLine("Juros simples: R$ " +
+                            juros.JurosSimples(capital, taxaJuros, tempo));
+
+                        // Em uma DLL separada, o metodo internal
+                        // nao pode ser acessado diretamente pelo Console.
+                        break;
+
+                    case 7:
+                        Console.Write("Digite o CPF: ");
+
+                        Console.WriteLine(
+                            cpf.Validar(Console.ReadLine())
+                            ? "CPF valido"
+                            : "CPF invalido");
+                        break;
+
+                    case 8:
+                        Console.Write("Digite o email: ");
+
+                        Console.WriteLine(
+                            email.Validar(Console.ReadLine())
+                            ? "Email valido"
+                            : "Email invalido");
+                        break;
+
+                    case 9:
+                        Console.Write("Digite a senha: ");
+
+                        Console.WriteLine(
+                            senha.Validar(Console.ReadLine())
+                            ? "Senha valida"
+                            : "Senha invalida");
+                        break;
+
+                    case 0:
+                        Console.WriteLine("Programa encerrado.");
+                        break;
+
+                    default:
+                        Console.WriteLine("Opcao invalida.");
+                        break;
+                }
+
+            } while (opcao != 0);
+        }
+    }
+}
+
+// ==========================================
+// RESPOSTAS TEORICAS
+// ==========================================
+
+// Exercicio 6:
+// Por que o metodo internal nao aparece?
+//
+// Porque membros internal so podem ser acessados
+// dentro do mesmo assembly.
+
+// Exercicio 7:
+// O que quebrou?
+//
+// A compatibilidade entre a biblioteca e o programa
+// consumidor, devido a alteracao da assinatura.
+
+// O que e Breaking Change?
+//
+// Uma alteracao que quebra a compatibilidade
+// com versoes anteriores do software.

@@ -1,0 +1,916 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Globalization;
+
+/*
+TBL 2 - MODELO INCREMENTAL
+
+QUESTAO 1 - CARRINHO DE COMPRAS
+
+INCREMENTO 1:
+- Definicao dos produtos.
+- Adicao de produtos.
+- Visualizacao do carrinho.
+
+INCREMENTO 2:
+- Calculo do total.
+- Remocao de produtos.
+- Forma de pagamento.
+
+RESPOSTAS:
+
+1. O que ja existia no primeiro incremento?
+
+A definicao dos produtos, a adicao e
+a visualizacao do carrinho.
+
+2. O que foi acrescentado no segundo?
+
+O calculo do total, a remocao de produtos
+e a escolha da forma de pagamento.
+
+3. O que precisou ser alterado?
+
+O menu e a estrutura do carrinho foram
+ampliados, reaproveitando a primeira versao.
+
+ALTERACAO DE REQUISITO:
+
+Produtos acima de R$ 500 recebem
+10% de desconto.
+
+A regra pode ser incorporada ao segundo
+incremento, pois ele calcula o valor total.
+
+Caso o segundo incremento esteja concluido,
+pode ser criado um terceiro incremento.
+*/
+
+public class Produto
+{
+    public string Nome { get; set; }
+    public decimal Preco { get; set; }
+
+    public Produto(string nome, decimal preco)
+    {
+        Nome = nome;
+        Preco = preco;
+    }
+}
+
+// ==========================================
+// CARRINHO - INCREMENTO 1
+// ==========================================
+
+public class CarrinhoIncremento1
+{
+    protected List<Produto> produtos = new();
+
+    public void AdicionarProduto(Produto produto)
+    {
+        if (produto.Preco <= 0)
+        {
+            Console.WriteLine("Preco invalido!");
+            return;
+        }
+
+        produtos.Add(produto);
+
+        Console.WriteLine("Produto adicionado!");
+    }
+
+    public void VisualizarCarrinho()
+    {
+        Console.WriteLine("\n=== CARRINHO ===");
+
+        if (produtos.Count == 0)
+        {
+            Console.WriteLine("Carrinho vazio.");
+            return;
+        }
+
+        for (int i = 0; i < produtos.Count; i++)
+        {
+            Console.WriteLine(
+                $"{i + 1} - {produtos[i].Nome}" +
+                $" - R$ {produtos[i].Preco:F2}"
+            );
+        }
+    }
+}
+
+// ==========================================
+// CARRINHO - INCREMENTO 2
+// ==========================================
+
+public class CarrinhoIncremento2
+    : CarrinhoIncremento1
+{
+    public string FormaPagamento { get; set; }
+        = "Nao informado";
+
+    public void RemoverProduto(int indice)
+    {
+        if (indice < 0 || indice >= produtos.Count)
+        {
+            Console.WriteLine("Produto inexistente!");
+            return;
+        }
+
+        produtos.RemoveAt(indice);
+
+        Console.WriteLine("Produto removido!");
+    }
+
+    public decimal CalcularTotal()
+    {
+        return produtos.Sum(p => p.Preco);
+    }
+
+    public void FinalizarCompra()
+    {
+        VisualizarCarrinho();
+
+        Console.WriteLine(
+            $"Total: R$ {CalcularTotal():F2}"
+        );
+
+        Console.WriteLine(
+            $"Pagamento: {FormaPagamento}"
+        );
+    }
+}
+
+// ==========================================
+// NOVO REQUISITO - DESCONTO
+// ==========================================
+
+public class CarrinhoComDesconto
+    : CarrinhoIncremento2
+{
+    public decimal CalcularDesconto()
+    {
+        decimal desconto = 0;
+
+        foreach (var produto in produtos)
+        {
+            if (produto.Preco > 500)
+            {
+                desconto += produto.Preco * 0.10m;
+            }
+        }
+
+        return desconto;
+    }
+
+    public decimal CalcularTotalComDesconto()
+    {
+        return CalcularTotal() - CalcularDesconto();
+    }
+
+    public void ExibirResumo()
+    {
+        VisualizarCarrinho();
+
+        Console.WriteLine(
+            $"Subtotal: R$ {CalcularTotal():F2}"
+        );
+
+        Console.WriteLine(
+            $"Desconto: R$ {CalcularDesconto():F2}"
+        );
+
+        Console.WriteLine(
+            $"Total final: R$ " +
+            $"{CalcularTotalComDesconto():F2}"
+        );
+
+        Console.WriteLine(
+            $"Pagamento: {FormaPagamento}"
+        );
+    }
+}
+
+// ==========================================
+// SISTEMA DE RESERVAS DE SALAS
+// ==========================================
+
+/*
+QUESTAO 2 - RESERVAS DE SALAS
+
+INCREMENTO 1:
+- Cadastro de salas.
+- Cadastro de responsaveis.
+- Consulta de salas.
+
+INCREMENTO 2:
+- Realizacao de reservas.
+- Registro da data e horario.
+- Consulta das reservas realizadas.
+
+APRESENTACAO:
+
+O desenvolvimento caracteriza o modelo
+Incremental porque o sistema foi dividido
+em duas versoes funcionais.
+
+A primeira versao possui os cadastros
+e consultas basicas.
+
+A segunda versao reaproveita a estrutura
+existente e acrescenta as reservas.
+
+Cada incremento entrega novas funcionalidades
+sem descartar o desenvolvimento anterior.
+*/
+
+public class Sala
+{
+    public int Id { get; set; }
+    public string Nome { get; set; }
+
+    public Sala(int id, string nome)
+    {
+        Id = id;
+        Nome = nome;
+    }
+}
+
+public class Responsavel
+{
+    public int Id { get; set; }
+    public string Nome { get; set; }
+
+    public Responsavel(int id, string nome)
+    {
+        Id = id;
+        Nome = nome;
+    }
+}
+
+public class Reserva
+{
+    public Sala Sala { get; set; }
+
+    public Responsavel Responsavel { get; set; }
+
+    public DateTime DataHorario { get; set; }
+
+    public Reserva(
+        Sala sala,
+        Responsavel responsavel,
+        DateTime dataHorario)
+    {
+        Sala = sala;
+        Responsavel = responsavel;
+        DataHorario = dataHorario;
+    }
+}
+
+// ==========================================
+// RESERVAS - INCREMENTO 1
+// ==========================================
+
+public class SistemaReservasIncremento1
+{
+    protected List<Sala> salas = new();
+
+    protected List<Responsavel> responsaveis = new();
+
+    public void CadastrarSala(string nome)
+    {
+        int id = salas.Count + 1;
+
+        salas.Add(new Sala(id, nome));
+
+        Console.WriteLine("Sala cadastrada!");
+    }
+
+    public void CadastrarResponsavel(string nome)
+    {
+        int id = responsaveis.Count + 1;
+
+        responsaveis.Add(
+            new Responsavel(id, nome)
+        );
+
+        Console.WriteLine("Responsavel cadastrado!");
+    }
+
+    public void ConsultarSalas()
+    {
+        Console.WriteLine("\n=== SALAS ===");
+
+        foreach (var sala in salas)
+        {
+            Console.WriteLine(
+                $"{sala.Id} - {sala.Nome}"
+            );
+        }
+    }
+
+    public void ConsultarResponsaveis()
+    {
+        Console.WriteLine("\n=== RESPONSAVEIS ===");
+
+        foreach (var responsavel in responsaveis)
+        {
+            Console.WriteLine(
+                $"{responsavel.Id} - {responsavel.Nome}"
+            );
+        }
+    }
+}
+
+// ==========================================
+// RESERVAS - INCREMENTO 2
+// ==========================================
+
+public class SistemaReservasIncremento2
+    : SistemaReservasIncremento1
+{
+    private List<Reserva> reservas = new();
+
+    public bool RealizarReserva(
+        int salaId,
+        int responsavelId,
+        DateTime dataHorario)
+    {
+        var sala = salas.Find(
+            s => s.Id == salaId
+        );
+
+        var responsavel = responsaveis.Find(
+            r => r.Id == responsavelId
+        );
+
+        if (sala == null || responsavel == null)
+        {
+            Console.WriteLine(
+                "Sala ou responsavel inexistente!"
+            );
+
+            return false;
+        }
+
+        bool ocupada = reservas.Any(
+            r => r.Sala.Id == salaId &&
+            r.DataHorario == dataHorario
+        );
+
+        if (ocupada)
+        {
+            Console.WriteLine(
+                "Sala indisponivel neste horario!"
+            );
+
+            return false;
+        }
+
+        reservas.Add(
+            new Reserva(
+                sala,
+                responsavel,
+                dataHorario
+            )
+        );
+
+        Console.WriteLine(
+            "Reserva realizada com sucesso!"
+        );
+
+        return true;
+    }
+
+    public void ConsultarReservas()
+    {
+        Console.WriteLine("\n=== RESERVAS ===");
+
+        if (reservas.Count == 0)
+        {
+            Console.WriteLine("Nenhuma reserva.");
+            return;
+        }
+
+        foreach (var reserva in reservas)
+        {
+            Console.WriteLine("--------------------");
+
+            Console.WriteLine(
+                $"Sala: {reserva.Sala.Nome}"
+            );
+
+            Console.WriteLine(
+                $"Responsavel: {reserva.Responsavel.Nome}"
+            );
+
+            Console.WriteLine(
+                $"Data: {reserva.DataHorario:dd/MM/yyyy}"
+            );
+
+            Console.WriteLine(
+                $"Horario: {reserva.DataHorario:HH:mm}"
+            );
+        }
+    }
+
+    public void ConsultarDisponibilidade(
+        DateTime dataHorario)
+    {
+        Console.WriteLine("\n=== SALAS DISPONIVEIS ===");
+
+        foreach (var sala in salas)
+        {
+            bool ocupada = reservas.Any(
+                r => r.Sala.Id == sala.Id &&
+                r.DataHorario == dataHorario
+            );
+
+            if (!ocupada)
+            {
+                Console.WriteLine(
+                    $"{sala.Id} - {sala.Nome}"
+                );
+            }
+        }
+    }
+}
+
+// ==========================================
+// PROGRAMA PRINCIPAL
+// ==========================================
+
+public class Program
+{
+    static void Main()
+    {
+        int opcao;
+
+        do
+        {
+            Console.WriteLine(
+                "\n=== TBL 2 - INCREMENTAL ==="
+            );
+
+            Console.WriteLine("1 - Carrinho de compras");
+            Console.WriteLine("2 - Reservas de salas");
+            Console.WriteLine("3 - Executar testes");
+            Console.WriteLine("0 - Sair");
+
+            opcao = LerInteiro("Escolha: ");
+
+            switch (opcao)
+            {
+                case 1:
+                    SistemaCarrinho();
+                    break;
+
+                case 2:
+                    SistemaSalas();
+                    break;
+
+                case 3:
+                    ExecutarTestes();
+                    break;
+
+                case 0:
+                    Console.WriteLine("Programa encerrado.");
+                    break;
+
+                default:
+                    Console.WriteLine("Opcao invalida!");
+                    break;
+            }
+
+        } while (opcao != 0);
+    }
+
+    // ======================================
+    // MENU DO CARRINHO
+    // ======================================
+
+    static void SistemaCarrinho()
+    {
+        CarrinhoComDesconto carrinho = new();
+
+        int opcao;
+
+        do
+        {
+            Console.WriteLine("\n=== CARRINHO ===");
+
+            Console.WriteLine("1 - Adicionar produto");
+            Console.WriteLine("2 - Visualizar carrinho");
+            Console.WriteLine("3 - Remover produto");
+            Console.WriteLine("4 - Calcular total");
+            Console.WriteLine("5 - Escolher pagamento");
+            Console.WriteLine("6 - Finalizar compra");
+            Console.WriteLine("0 - Voltar");
+
+            opcao = LerInteiro("Escolha: ");
+
+            switch (opcao)
+            {
+                case 1:
+
+                    carrinho.AdicionarProduto(
+                        LerProduto()
+                    );
+
+                    break;
+
+                case 2:
+
+                    carrinho.VisualizarCarrinho();
+
+                    break;
+
+                case 3:
+
+                    carrinho.VisualizarCarrinho();
+
+                    int indice = LerInteiro(
+                        "Numero do produto: "
+                    );
+
+                    carrinho.RemoverProduto(indice - 1);
+
+                    break;
+
+                case 4:
+
+                    Console.WriteLine(
+                        $"Total: R$ " +
+                        $"{carrinho.CalcularTotalComDesconto():F2}"
+                    );
+
+                    break;
+
+                case 5:
+
+                    carrinho.FormaPagamento =
+                        EscolherPagamento();
+
+                    break;
+
+                case 6:
+
+                    if (carrinho.CalcularTotal() == 0)
+                    {
+                        Console.WriteLine("Carrinho vazio!");
+                        break;
+                    }
+
+                    if (carrinho.FormaPagamento ==
+                        "Nao informado")
+                    {
+                        Console.WriteLine(
+                            "Informe o pagamento!"
+                        );
+
+                        break;
+                    }
+
+                    carrinho.ExibirResumo();
+
+                    Console.WriteLine(
+                        "Compra finalizada!"
+                    );
+
+                    return;
+
+                case 0:
+                    break;
+
+                default:
+                    Console.WriteLine("Opcao invalida!");
+                    break;
+            }
+
+        } while (opcao != 0);
+    }
+
+    // ======================================
+    // MENU DE RESERVAS
+    // ======================================
+
+    static void SistemaSalas()
+    {
+        SistemaReservasIncremento2 sistema = new();
+
+        int opcao;
+
+        do
+        {
+            Console.WriteLine("\n=== RESERVAS ===");
+
+            Console.WriteLine("1 - Cadastrar sala");
+            Console.WriteLine("2 - Cadastrar responsavel");
+            Console.WriteLine("3 - Consultar salas");
+            Console.WriteLine("4 - Consultar responsaveis");
+            Console.WriteLine("5 - Realizar reserva");
+            Console.WriteLine("6 - Consultar reservas");
+            Console.WriteLine("7 - Consultar disponibilidade");
+            Console.WriteLine("0 - Voltar");
+
+            opcao = LerInteiro("Escolha: ");
+
+            switch (opcao)
+            {
+                case 1:
+
+                    sistema.CadastrarSala(
+                        LerTexto("Nome da sala: ")
+                    );
+
+                    break;
+
+                case 2:
+
+                    sistema.CadastrarResponsavel(
+                        LerTexto("Nome do responsavel: ")
+                    );
+
+                    break;
+
+                case 3:
+
+                    sistema.ConsultarSalas();
+
+                    break;
+
+                case 4:
+
+                    sistema.ConsultarResponsaveis();
+
+                    break;
+
+                case 5:
+
+                    sistema.ConsultarSalas();
+
+                    int salaId = LerInteiro(
+                        "ID da sala: "
+                    );
+
+                    sistema.ConsultarResponsaveis();
+
+                    int responsavelId = LerInteiro(
+                        "ID do responsavel: "
+                    );
+
+                    sistema.RealizarReserva(
+                        salaId,
+                        responsavelId,
+                        LerData()
+                    );
+
+                    break;
+
+                case 6:
+
+                    sistema.ConsultarReservas();
+
+                    break;
+
+                case 7:
+
+                    sistema.ConsultarDisponibilidade(
+                        LerData()
+                    );
+
+                    break;
+
+                case 0:
+                    break;
+
+                default:
+                    Console.WriteLine("Opcao invalida!");
+                    break;
+            }
+
+        } while (opcao != 0);
+    }
+
+    // ======================================
+    // METODOS AUXILIARES
+    // ======================================
+
+    static string LerTexto(string mensagem)
+    {
+        while (true)
+        {
+            Console.Write(mensagem);
+
+            string texto = Console.ReadLine() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(texto))
+            {
+                return texto.Trim();
+            }
+
+            Console.WriteLine("Campo obrigatorio!");
+        }
+    }
+
+    static int LerInteiro(string mensagem)
+    {
+        while (true)
+        {
+            Console.Write(mensagem);
+
+            if (int.TryParse(
+                Console.ReadLine(), out int valor))
+            {
+                return valor;
+            }
+
+            Console.WriteLine("Numero invalido!");
+        }
+    }
+
+    static Produto LerProduto()
+    {
+        string nome = LerTexto("Nome do produto: ");
+
+        decimal preco;
+
+        while (true)
+        {
+            Console.Write("Preco: R$ ");
+
+            if (decimal.TryParse(
+                Console.ReadLine(), out preco)
+                && preco > 0)
+            {
+                break;
+            }
+
+            Console.WriteLine("Preco invalido!");
+        }
+
+        return new Produto(nome, preco);
+    }
+
+    static DateTime LerData()
+    {
+        while (true)
+        {
+            Console.Write(
+                "Data e horario (dd/MM/yyyy HH:mm): "
+            );
+
+            string entrada = Console.ReadLine() ?? "";
+
+            if (DateTime.TryParseExact(
+                entrada,
+                "dd/MM/yyyy HH:mm",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTime data))
+            {
+                return data;
+            }
+
+            Console.WriteLine("Data invalida!");
+        }
+    }
+
+    static string EscolherPagamento()
+    {
+        while (true)
+        {
+            Console.WriteLine("\n=== PAGAMENTO ===");
+
+            Console.WriteLine("1 - PIX");
+            Console.WriteLine("2 - Dinheiro");
+            Console.WriteLine("3 - Cartao de credito");
+            Console.WriteLine("4 - Cartao de debito");
+
+            switch (LerInteiro("Escolha: "))
+            {
+                case 1:
+                    return "PIX";
+
+                case 2:
+                    return "Dinheiro";
+
+                case 3:
+                    return "Cartao de credito";
+
+                case 4:
+                    return "Cartao de debito";
+
+                default:
+                    Console.WriteLine("Opcao invalida!");
+                    break;
+            }
+        }
+    }
+
+    // ======================================
+    // TESTES
+    // ======================================
+
+    static void ExecutarTestes()
+    {
+        Console.WriteLine("\n=== TESTES DO CARRINHO ===");
+
+        CarrinhoComDesconto carrinho = new();
+
+        carrinho.AdicionarProduto(
+            new Produto("Notebook", 1000)
+        );
+
+        carrinho.AdicionarProduto(
+            new Produto("Mouse", 100)
+        );
+
+        Testar(
+            "Total do carrinho",
+            1100m,
+            carrinho.CalcularTotal()
+        );
+
+        Testar(
+            "Desconto de 10%",
+            1000m,
+            carrinho.CalcularTotalComDesconto()
+        );
+
+        carrinho.RemoverProduto(1);
+
+        Testar(
+            "Remocao de produto",
+            1000m,
+            carrinho.CalcularTotal()
+        );
+
+        CarrinhoComDesconto limite = new();
+
+        limite.AdicionarProduto(
+            new Produto("Monitor", 500)
+        );
+
+        Testar(
+            "Produto de exatamente R$ 500",
+            500m,
+            limite.CalcularTotalComDesconto()
+        );
+
+        Console.WriteLine("\n=== TESTES DE RESERVAS ===");
+
+        SistemaReservasIncremento2 sistema = new();
+
+        sistema.CadastrarSala("Sala 101");
+
+        sistema.CadastrarResponsavel("Carlos");
+
+        DateTime data = new DateTime(
+            2027, 2, 10, 14, 0, 0
+        );
+
+        Testar(
+            "Reserva disponivel",
+            true,
+            sistema.RealizarReserva(1, 1, data)
+        );
+
+        Testar(
+            "Reserva duplicada",
+            false,
+            sistema.RealizarReserva(1, 1, data)
+        );
+
+        Testar(
+            "Sala inexistente",
+            false,
+            sistema.RealizarReserva(99, 1, data)
+        );
+    }
+
+    static void Testar<T>(
+        string situacao,
+        T esperado,
+        T obtido)
+    {
+        bool aprovado =
+            EqualityComparer<T>.Default.Equals(
+                esperado,
+                obtido
+            );
+
+        Console.WriteLine("\n--------------------");
+
+        Console.WriteLine($"Situacao: {situacao}");
+        Console.WriteLine($"Esperado: {esperado}");
+        Console.WriteLine($"Obtido: {obtido}");
+
+        Console.WriteLine(
+            aprovado
+                ? "Resultado: APROVADO"
+                : "Resultado: REPROVADO"
+        );
+    }
+}

@@ -1,0 +1,706 @@
+using System;
+using NLog;
+using NLog.Config;
+using NLog.Targets;
+
+// ==========================================
+// POO II - LOGGING COM NLOG
+// EXERCICIOS 1 A 7
+// ==========================================
+
+// CLASSE DE DOMINIO
+
+public class Conta
+{
+    public int Id { get; private set; }
+
+    public decimal Saldo { get; private set; }
+
+    public Conta(int id, decimal saldo)
+    {
+        if (saldo < 0)
+            throw new ArgumentException(
+                "Saldo inicial invalido"
+            );
+
+        Id = id;
+        Saldo = saldo;
+    }
+
+    public void Depositar(decimal valor)
+    {
+        if (valor <= 0)
+            throw new ArgumentException(
+                "Valor invalido"
+            );
+
+        Saldo += valor;
+    }
+
+    public void Sacar(decimal valor)
+    {
+        if (valor <= 0)
+            throw new ArgumentException(
+                "Valor invalido"
+            );
+
+        if (Saldo < valor)
+            throw new InvalidOperationException(
+                "Saldo insuficiente"
+            );
+
+        Saldo -= valor;
+    }
+
+    public void Transferir(
+        Conta destino,
+        decimal valor)
+    {
+        if (destino == null)
+            throw new ArgumentException(
+                "Conta destino invalida"
+            );
+
+        if (destino.Id == Id)
+            throw new ArgumentException(
+                "Contas iguais"
+            );
+
+        Sacar(valor);
+
+        destino.Depositar(valor);
+    }
+}
+
+// ==========================================
+// CAMADA DE SERVICO
+// EXERCICIOS 4, 5 E 6
+// ==========================================
+
+public class ContaService
+{
+    private static readonly Logger logger =
+        LogManager.GetCurrentClassLogger();
+
+    // DEPOSITO
+
+    public void Depositar(
+        Conta conta,
+        decimal valor)
+    {
+        Guid operacaoId = Guid.NewGuid();
+
+        logger.Info(
+            "Operacao {OperacaoId}: iniciando deposito " +
+            "de {Valor} na conta {ContaId}",
+            operacaoId,
+            valor,
+            conta.Id
+        );
+
+        try
+        {
+            if (valor <= 0)
+            {
+                logger.Warn(
+                    "Operacao {OperacaoId}: " +
+                    "tentativa de deposito invalido",
+                    operacaoId
+                );
+            }
+
+            conta.Depositar(valor);
+
+            logger.Info(
+                "Operacao {OperacaoId}: " +
+                "deposito realizado com sucesso. " +
+                "Saldo: {Saldo}",
+                operacaoId,
+                conta.Saldo
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.Error(
+                ex,
+                "Operacao {OperacaoId}: " +
+                "erro ao depositar {Valor} " +
+                "na conta {ContaId}",
+                operacaoId,
+                valor,
+                conta.Id
+            );
+
+            throw;
+        }
+    }
+
+    // SAQUE
+
+    public void Sacar(
+        Conta conta,
+        decimal valor)
+    {
+        Guid operacaoId = Guid.NewGuid();
+
+        logger.Info(
+            "Operacao {OperacaoId}: " +
+            "tentativa de saque de {Valor} " +
+            "na conta {ContaId}",
+            operacaoId,
+            valor,
+            conta.Id
+        );
+
+        try
+        {
+            if (valor <= 0)
+            {
+                logger.Warn(
+                    "Operacao {OperacaoId}: " +
+                    "tentativa de saque invalido",
+                    operacaoId
+                );
+            }
+
+            conta.Sacar(valor);
+
+            logger.Info(
+                "Operacao {OperacaoId}: " +
+                "saque realizado com sucesso. " +
+                "Saldo: {Saldo}",
+                operacaoId,
+                conta.Saldo
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.Error(
+                ex,
+                "Operacao {OperacaoId}: " +
+                "erro ao sacar {Valor} " +
+                "da conta {ContaId}",
+                operacaoId,
+                valor,
+                conta.Id
+            );
+
+            throw;
+        }
+    }
+
+    // TRANSFERENCIA
+
+    public void Transferir(
+        Conta origem,
+        Conta destino,
+        decimal valor)
+    {
+        Guid operacaoId = Guid.NewGuid();
+
+        logger.Info(
+            "Operacao {OperacaoId}: " +
+            "iniciando transferencia de {Valor}",
+            operacaoId,
+            valor
+        );
+
+        logger.Debug(
+            "Operacao {OperacaoId}: " +
+            "conta origem {OrigemId}, " +
+            "conta destino {DestinoId}",
+            operacaoId,
+            origem.Id,
+            destino.Id
+        );
+
+        try
+        {
+            if (valor <= 0 ||
+                origem.Id == destino.Id)
+            {
+                logger.Warn(
+                    "Operacao {OperacaoId}: " +
+                    "tentativa de transferencia invalida",
+                    operacaoId
+                );
+            }
+
+            origem.Transferir(destino, valor);
+
+            logger.Info(
+                "Operacao {OperacaoId}: " +
+                "transferencia concluida com sucesso",
+                operacaoId
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.Error(
+                ex,
+                "Operacao {OperacaoId}: " +
+                "erro ao transferir {Valor} " +
+                "da conta {OrigemId} " +
+                "para a conta {DestinoId}",
+                operacaoId,
+                valor,
+                origem.Id,
+                destino.Id
+            );
+
+            throw;
+        }
+    }
+}
+
+// ==========================================
+// PROGRAMA PRINCIPAL
+// ==========================================
+
+public class Program
+{
+    private static readonly Logger logger =
+        LogManager.GetCurrentClassLogger();
+
+    // EXERCICIOS 1 E 7
+    // CONFIGURACAO DO NLOG
+
+    static void ConfigurarNLog()
+    {
+        var config = new LoggingConfiguration();
+
+        string layout =
+            "${longdate} | " +
+            "${level:uppercase=true} | " +
+            "${message} | " +
+            "${exception:format=ToString}";
+
+        // SALVAR LOGS EM ARQUIVO
+
+        var arquivo = new FileTarget("arquivo")
+        {
+            FileName = "${basedir}/log.txt",
+            Layout = layout
+        };
+
+        // MOSTRAR LOGS NO CONSOLE
+
+        var console = new ConsoleTarget("console")
+        {
+            Layout = layout
+        };
+
+        config.AddRule(
+            LogLevel.Debug,
+            LogLevel.Fatal,
+            arquivo
+        );
+
+        config.AddRule(
+            LogLevel.Debug,
+            LogLevel.Fatal,
+            console
+        );
+
+        LogManager.Configuration = config;
+    }
+
+    static void Main()
+    {
+        ConfigurarNLog();
+
+        // EXERCICIO 2 - INICIO DO PROGRAMA
+
+        logger.Info("Aplicacao iniciada");
+
+        Conta conta1 = new Conta(1, 1000);
+        Conta conta2 = new Conta(2, 500);
+
+        ContaService service = new ContaService();
+
+        try
+        {
+            int opcao;
+
+            do
+            {
+                Console.WriteLine(
+                    "\n=============================="
+                );
+
+                Console.WriteLine(
+                    " POO II - LOGGING COM NLOG"
+                );
+
+                Console.WriteLine(
+                    "=============================="
+                );
+
+                Console.WriteLine(
+                    "1 - Converter string para inteiro"
+                );
+
+                Console.WriteLine(
+                    "2 - Realizar deposito"
+                );
+
+                Console.WriteLine(
+                    "3 - Realizar saque"
+                );
+
+                Console.WriteLine(
+                    "4 - Realizar transferencia"
+                );
+
+                Console.WriteLine(
+                    "5 - Consultar saldos"
+                );
+
+                Console.WriteLine(
+                    "6 - Demonstrar niveis de log"
+                );
+
+                Console.WriteLine(
+                    "7 - Executar exemplos automaticos"
+                );
+
+                Console.WriteLine("0 - Sair");
+
+                Console.Write("\nEscolha: ");
+
+                if (!int.TryParse(
+                    Console.ReadLine(), out opcao))
+                {
+                    opcao = -1;
+                }
+
+                try
+                {
+                    switch (opcao)
+                    {
+                        case 1:
+
+                            ConverterInteiro();
+
+                            break;
+
+                        case 2:
+
+                            service.Depositar(
+                                conta1,
+                                LerValor()
+                            );
+
+                            break;
+
+                        case 3:
+
+                            service.Sacar(
+                                conta1,
+                                LerValor()
+                            );
+
+                            break;
+
+                        case 4:
+
+                            service.Transferir(
+                                conta1,
+                                conta2,
+                                LerValor()
+                            );
+
+                            break;
+
+                        case 5:
+
+                            ConsultarSaldos(
+                                conta1,
+                                conta2
+                            );
+
+                            break;
+
+                        case 6:
+
+                            DemonstrarLogs();
+
+                            break;
+
+                        case 7:
+
+                            ExecutarExemplos();
+
+                            break;
+
+                        case 0:
+
+                            Console.WriteLine(
+                                "Encerrando programa..."
+                            );
+
+                            break;
+
+                        default:
+
+                            logger.Warn(
+                                "Opcao invalida: {Opcao}",
+                                opcao
+                            );
+
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(
+                        $"Operacao cancelada: {ex.Message}"
+                    );
+                }
+
+            } while (opcao != 0);
+        }
+        catch (Exception ex)
+        {
+            logger.Fatal(
+                ex,
+                "Falha critica na aplicacao"
+            );
+
+            throw;
+        }
+        finally
+        {
+            // EXERCICIO 2 - FIM DO PROGRAMA
+
+            logger.Info("Aplicacao encerrada");
+
+            LogManager.Shutdown();
+        }
+    }
+
+    // ======================================
+    // EXERCICIO 3
+    // CONVERSAO DE STRING PARA INTEIRO
+    // ======================================
+
+    static void ConverterInteiro()
+    {
+        Console.Write("Digite um numero inteiro: ");
+
+        string entrada = Console.ReadLine() ?? "";
+
+        Converter(entrada);
+    }
+
+    static void Converter(string entrada)
+    {
+        logger.Info(
+            "Iniciando conversao de string"
+        );
+
+        try
+        {
+            int numero = int.Parse(entrada);
+
+            logger.Info(
+                "Conversao realizada com sucesso: {Numero}",
+                numero
+            );
+
+            Console.WriteLine(
+                $"Numero convertido: {numero}"
+            );
+        }
+        catch (FormatException ex)
+        {
+            logger.Error(
+                ex,
+                "Erro ao converter {Entrada} para inteiro",
+                entrada
+            );
+        }
+        catch (OverflowException ex)
+        {
+            logger.Error(
+                ex,
+                "Valor fora do limite de um inteiro"
+            );
+        }
+    }
+
+    // ======================================
+    // EXERCICIO 5
+    // DIFERENCIAR NIVEIS DE LOG
+    // ======================================
+
+    static void DemonstrarLogs()
+    {
+        logger.Trace(
+            "Detalhe tecnico da aplicacao"
+        );
+
+        logger.Debug(
+            "Informacao para desenvolvimento"
+        );
+
+        logger.Info(
+            "Operacao normal realizada"
+        );
+
+        logger.Warn(
+            "Tentativa de operacao invalida"
+        );
+
+        try
+        {
+            int numero = int.Parse("abc");
+        }
+        catch (Exception ex)
+        {
+            logger.Error(
+                ex,
+                "Erro durante a conversao"
+            );
+        }
+
+        logger.Fatal(
+            "Demonstracao de log de falha critica"
+        );
+    }
+
+    // ======================================
+    // CONSULTAR SALDOS
+    // ======================================
+
+    static void ConsultarSaldos(
+        Conta conta1,
+        Conta conta2)
+    {
+        Console.WriteLine("\n=== SALDOS ===");
+
+        Console.WriteLine(
+            $"Conta {conta1.Id}: R$ {conta1.Saldo:F2}"
+        );
+
+        Console.WriteLine(
+            $"Conta {conta2.Id}: R$ {conta2.Saldo:F2}"
+        );
+
+        logger.Info(
+            "Consulta de saldo das contas {Conta1} e {Conta2}",
+            conta1.Id,
+            conta2.Id
+        );
+    }
+
+    // ======================================
+    // LEITURA DE VALORES
+    // ======================================
+
+    static decimal LerValor()
+    {
+        while (true)
+        {
+            Console.Write("Informe o valor: R$ ");
+
+            if (decimal.TryParse(
+                Console.ReadLine(), out decimal valor))
+            {
+                return valor;
+            }
+
+            logger.Warn(
+                "Valor monetario invalido"
+            );
+        }
+    }
+
+    // ======================================
+    // EXEMPLOS AUTOMATICOS
+    // ======================================
+
+    static void ExecutarExemplos()
+    {
+        logger.Info(
+            "Iniciando exemplos automaticos"
+        );
+
+        Conta origem = new Conta(10, 1000);
+        Conta destino = new Conta(20, 500);
+
+        ContaService service = new ContaService();
+
+        // CONVERSAO VALIDA
+
+        Converter("123");
+
+        // CONVERSAO INVALIDA
+
+        Converter("abc");
+
+        // DEPOSITO VALIDO
+
+        ExecutarOperacao(() =>
+            service.Depositar(origem, 200)
+        );
+
+        // DEPOSITO INVALIDO
+
+        ExecutarOperacao(() =>
+            service.Depositar(origem, -100)
+        );
+
+        // SAQUE VALIDO
+
+        ExecutarOperacao(() =>
+            service.Sacar(origem, 100)
+        );
+
+        // SAQUE COM SALDO INSUFICIENTE
+
+        ExecutarOperacao(() =>
+            service.Sacar(origem, 5000)
+        );
+
+        // TRANSFERENCIA VALIDA
+
+        ExecutarOperacao(() =>
+            service.Transferir(
+                origem,
+                destino,
+                300
+            )
+        );
+
+        // TRANSFERENCIA INVALIDA
+
+        ExecutarOperacao(() =>
+            service.Transferir(
+                origem,
+                destino,
+                10000
+            )
+        );
+
+        ConsultarSaldos(origem, destino);
+
+        logger.Info(
+            "Exemplos automaticos finalizados"
+        );
+    }
+
+    static void ExecutarOperacao(Action operacao)
+    {
+        try
+        {
+            operacao();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"Operacao cancelada: {ex.Message}"
+            );
+        }
+    }
+}

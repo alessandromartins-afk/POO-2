@@ -1,0 +1,348 @@
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Text;
+using Newtonsoft.Json;
+
+// ==========================================
+// MODEL - POST
+// ==========================================
+
+public class Post
+{
+    [JsonProperty("userId")]
+    public int UserId { get; set; }
+
+    [JsonProperty("id")]
+    public int Id { get; set; }
+
+    [JsonProperty("title")]
+    public string Title { get; set; }
+
+    [JsonProperty("body")]
+    public string Body { get; set; }
+}
+
+// ==========================================
+// MODEL - POKEMON
+// ==========================================
+
+public class Pokemon
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; }
+
+    public int Height { get; set; }
+
+    public int Weight { get; set; }
+
+    [JsonProperty("base_experience")]
+    public int? BaseExperience { get; set; }
+
+    public List<PokemonType> Types { get; set; }
+}
+
+public class PokemonType
+{
+    public Tipo Type { get; set; }
+}
+
+public class Tipo
+{
+    public string Name { get; set; }
+}
+
+// ==========================================
+// SERVICE - POKEMON
+// ==========================================
+
+public class PokemonService
+{
+    private static readonly HttpClient client =
+        new HttpClient();
+
+    private static readonly Random random =
+        new Random();
+
+    private const string url =
+        "https://pokeapi.co/api/v2/pokemon/";
+
+    // Buscar Pokemon pelo nome
+
+    public async Task<Pokemon> BuscarPokemon(string nome)
+    {
+        string json = await client.GetStringAsync(
+            url + Uri.EscapeDataString(
+                nome.Trim().ToLowerInvariant()));
+
+        return JsonConvert.DeserializeObject<Pokemon>(json);
+    }
+
+    // Buscar Pokemon aleatorio
+
+    public async Task<Pokemon> BuscarPokemonAleatorio()
+    {
+        int id = random.Next(1, 1026);
+
+        return await BuscarPokemon(id.ToString());
+    }
+}
+
+// ==========================================
+// SERVICE - CRUD API REST
+// ==========================================
+
+public class PostService
+{
+    private static readonly HttpClient client =
+        new HttpClient();
+
+    private const string url =
+        "https://jsonplaceholder.typicode.com/posts";
+
+    // GET - Listar posts
+
+    public async Task ListarPosts()
+    {
+        string json = await client.GetStringAsync(url);
+
+        List<Post> posts =
+            JsonConvert.DeserializeObject<List<Post>>(json);
+
+        foreach (var post in posts)
+        {
+            Console.WriteLine(
+                $"{post.Id} - {post.Title}");
+        }
+    }
+
+    // POST - Criar post
+
+    public async Task CriarPost()
+    {
+        Console.Write("Titulo: ");
+        string titulo = Console.ReadLine();
+
+        Console.Write("Conteudo: ");
+        string conteudo = Console.ReadLine();
+
+        Post novoPost = new Post
+        {
+            UserId = 1,
+            Title = titulo,
+            Body = conteudo
+        };
+
+        string json =
+            JsonConvert.SerializeObject(novoPost);
+
+        using (StringContent content = new StringContent(
+            json, Encoding.UTF8, "application/json"))
+        {
+            using (HttpResponseMessage response =
+                await client.PostAsync(url, content))
+            {
+                Console.WriteLine(
+                    "Status: " + (int)response.StatusCode);
+
+                response.EnsureSuccessStatusCode();
+
+                Console.WriteLine("Post criado com sucesso!");
+
+                Console.WriteLine(
+                    await response.Content.ReadAsStringAsync());
+            }
+        }
+    }
+
+    // PUT - Atualizar post
+
+    public async Task AtualizarPost(int id)
+    {
+        Console.Write("Novo titulo: ");
+        string titulo = Console.ReadLine();
+
+        Console.Write("Novo conteudo: ");
+        string conteudo = Console.ReadLine();
+
+        Post postAtualizado = new Post
+        {
+            UserId = 1,
+            Id = id,
+            Title = titulo,
+            Body = conteudo
+        };
+
+        string json =
+            JsonConvert.SerializeObject(postAtualizado);
+
+        using (StringContent content = new StringContent(
+            json, Encoding.UTF8, "application/json"))
+        {
+            using (HttpResponseMessage response =
+                await client.PutAsync($"{url}/{id}", content))
+            {
+                Console.WriteLine(
+                    "Status: " + (int)response.StatusCode);
+
+                response.EnsureSuccessStatusCode();
+
+                Console.WriteLine("Post atualizado!");
+
+                Console.WriteLine(
+                    await response.Content.ReadAsStringAsync());
+            }
+        }
+    }
+
+    // DELETE - Excluir post
+
+    public async Task DeletarPost(int id)
+    {
+        using (HttpResponseMessage response =
+            await client.DeleteAsync($"{url}/{id}"))
+        {
+            Console.WriteLine(
+                "Status: " + (int)response.StatusCode);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine(
+                    $"Post {id} deletado com sucesso!");
+            }
+            else
+            {
+                Console.WriteLine(
+                    "Erro ao deletar o post.");
+            }
+        }
+    }
+}
+
+// ==========================================
+// PROGRAMA PRINCIPAL
+// ==========================================
+
+class Program
+{
+    static async Task Main()
+    {
+        PokemonService pokemonService =
+            new PokemonService();
+
+        PostService postService =
+            new PostService();
+
+        int opcao;
+
+        do
+        {
+            Console.WriteLine("\n========================");
+            Console.WriteLine(" POO II - API REST / JSON");
+            Console.WriteLine("========================");
+
+            Console.WriteLine("1 - Listar posts (GET)");
+            Console.WriteLine("2 - Criar post (POST)");
+            Console.WriteLine("3 - Atualizar post (PUT)");
+            Console.WriteLine("4 - Deletar post (DELETE)");
+            Console.WriteLine("5 - Buscar Pokemon");
+            Console.WriteLine("6 - Pokemon aleatorio");
+            Console.WriteLine("0 - Sair");
+
+            Console.Write("\nEscolha uma opcao: ");
+
+            if (!int.TryParse(Console.ReadLine(), out opcao))
+            {
+                opcao = -1;
+            }
+
+            try
+            {
+                switch (opcao)
+                {
+                    case 1:
+                        await postService.ListarPosts();
+                        break;
+
+                    case 2:
+                        await postService.CriarPost();
+                        break;
+
+                    case 3:
+                        Console.Write("ID do post: ");
+
+                        int idPut =
+                            int.Parse(Console.ReadLine());
+
+                        await postService.AtualizarPost(idPut);
+                        break;
+
+                    case 4:
+                        Console.Write("ID do post: ");
+
+                        int idDelete =
+                            int.Parse(Console.ReadLine());
+
+                        await postService.DeletarPost(idDelete);
+                        break;
+
+                    case 5:
+                        Console.Write("Nome do Pokemon: ");
+
+                        string nome = Console.ReadLine();
+
+                        Pokemon pokemon =
+                            await pokemonService.BuscarPokemon(nome);
+
+                        ExibirPokemon(pokemon);
+                        break;
+
+                    case 6:
+                        Pokemon aleatorio =
+                            await pokemonService
+                                .BuscarPokemonAleatorio();
+
+                        ExibirPokemon(aleatorio);
+                        break;
+
+                    case 0:
+                        Console.WriteLine("Programa encerrado.");
+                        break;
+
+                    default:
+                        Console.WriteLine("Opcao invalida!");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Erro: " + ex.Message);
+            }
+
+        } while (opcao != 0);
+    }
+
+    // Exibir dados formatados do Pokemon
+
+    static void ExibirPokemon(Pokemon pokemon)
+    {
+        Console.WriteLine("\nPokemon encontrado!");
+
+        Console.WriteLine("ID: " + pokemon.Id);
+        Console.WriteLine("Nome: " + pokemon.Name);
+        Console.WriteLine("Altura: " + pokemon.Height);
+        Console.WriteLine("Peso: " + pokemon.Weight);
+
+        Console.WriteLine("Base experience: " +
+            pokemon.BaseExperience);
+
+        Console.WriteLine("Tipos:");
+
+        foreach (var tipo in pokemon.Types)
+        {
+            Console.WriteLine("- " + tipo.Type.Name);
+        }
+    }
+}
